@@ -1,5 +1,6 @@
 import json
 import re
+import httpx
 from openai import AsyncOpenAI
 
 
@@ -50,18 +51,22 @@ class LLMRecognizer:
         self.client = AsyncOpenAI(
             base_url=self._endpoint + "/v1",
             api_key=api_key,
+            timeout=httpx.Timeout(30.0, connect=10.0),
         )
+
+    def _error_response(self, msg: str) -> dict:
+        return {
+            "success": False,
+            "error": msg,
+            "type": "",
+            "expressions": [],
+            "latex": "",
+            "graph_spec": {},
+        }
 
     async def recognize(self, image_base64: str, model: str = "qwen-vl-max") -> dict:
         if not self.client:
-            return {
-                "success": False,
-                "error": "请先配置 API（端点、密钥、模型名称）",
-                "type": "",
-                "expressions": [],
-                "latex": "",
-                "graph_spec": {},
-            }
+            return self._error_response("请先配置 API（端点、密钥、模型名称）")
 
         try:
             response = await self.client.chat.completions.create(
@@ -88,34 +93,23 @@ class LLMRecognizer:
                 temperature=0.1,
             )
 
+            allowed_types = {"function", "plane_geometry", "solid_geometry", "analytic_geometry"}
             content = response.choices[0].message.content.strip()
-            content = re.sub(r"^```(?:json)?\s*", "", content)
-            content = re.sub(r"\s*```$", "", content)
+            content = re.sub(r"```(?:json)?\s*", "", content, flags=re.DOTALL).strip()
 
             data = json.loads(content)
+            problem_type = data.get("type", "")
+            if problem_type not in allowed_types:
+                problem_type = ""
             return {
                 "success": True,
-                "type": data.get("type", ""),
+                "type": problem_type,
                 "expressions": data.get("expressions", []),
                 "latex": data.get("latex", ""),
                 "graph_spec": data.get("graph_spec", {}),
             }
 
         except json.JSONDecodeError:
-            return {
-                "success": False,
-                "error": "AI 返回格式异常，请重试",
-                "type": "",
-                "expressions": [],
-                "latex": "",
-                "graph_spec": {},
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"识别失败: {str(e)}",
-                "type": "",
-                "expressions": [],
-                "latex": "",
-                "graph_spec": {},
-            }
+            return self._error_response("AI 返回格式异常，请重试")
+        except Exception:
+            return self._error_response("识别失败，请检查 API 配置或重试")
