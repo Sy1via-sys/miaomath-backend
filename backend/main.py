@@ -205,7 +205,12 @@ def remove_history(record_id: int, user=Depends(get_current_user)):
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "vision_configured": bool(VISION_ENDPOINT and VISION_API_KEY),
+        "solution_configured": bool(SOLUTION_ENDPOINT and SOLUTION_API_KEY),
+        "version": "20260604-hardcode",
+    }
 
 
 @app.post("/api/recognize")
