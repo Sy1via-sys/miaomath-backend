@@ -94,8 +94,6 @@ def _decode_image(image_b64: str) -> bytes:
 
 class RecognizeRequest(BaseModel):
     image: str = Field(..., min_length=1, max_length=MAX_IMAGE_BYTES * 2)
-    endpoint: str = ""
-    api_key: str = ""
     model: str = ""
     mime: str = "image/jpeg"
 
@@ -104,8 +102,6 @@ class SolutionRequest(BaseModel):
     type: str = ""
     expressions: list = []
     latex: str = ""
-    endpoint: str = ""
-    api_key: str = ""
     model: str = ""
     graph_spec: dict = {}
 
@@ -219,15 +215,13 @@ async def recognize(req: RecognizeRequest, _user: User = Depends(get_current_use
     except ValueError as e:
         return {"success": False, "error": str(e)}
 
-    vision_endpoint = req.endpoint or VISION_ENDPOINT
-    vision_key = req.api_key or VISION_API_KEY
     vision_model = req.model or VISION_MODEL
 
-    if not vision_endpoint or not vision_key:
+    if not VISION_ENDPOINT or not VISION_API_KEY:
         return {"success": False, "error": "服务未配置，请联系管理员"}
 
     # Single-stage: Qwen vision directly outputs JSON (most accurate — sees the graph)
-    llm_recognizer.configure(vision_endpoint, vision_key)
+    llm_recognizer.configure(VISION_ENDPOINT, VISION_API_KEY)
     result = await llm_recognizer.recognize(req.image, vision_model, req.mime)
 
     if result.get("success"):
@@ -242,28 +236,22 @@ async def recognize(req: RecognizeRequest, _user: User = Depends(get_current_use
     if not problem_text:
         return {"success": False, "error": "图片中未识别到文字，请确认图片清晰度"}
 
-    text_endpoint = SOLUTION_ENDPOINT
-    text_key = SOLUTION_API_KEY
-    text_model = SOLUTION_MODEL
-
-    if not text_endpoint or not text_key:
+    if not SOLUTION_ENDPOINT or not SOLUTION_API_KEY:
         return {"success": False, "error": "服务未配置，请联系管理员"}
 
-    return await llm_recognizer.analyze_text(problem_text, text_endpoint, text_key, text_model)
+    return await llm_recognizer.analyze_text(problem_text, SOLUTION_ENDPOINT, SOLUTION_API_KEY, SOLUTION_MODEL)
 
 
 @app.post("/api/solution")
 async def generate_solution(req: SolutionRequest, _user: User = Depends(get_current_user)):
-    endpoint = req.endpoint or SOLUTION_ENDPOINT
-    api_key = req.api_key or SOLUTION_API_KEY
     model = req.model or SOLUTION_MODEL
 
-    if not endpoint or not api_key:
+    if not SOLUTION_ENDPOINT or not SOLUTION_API_KEY:
         return {"success": False, "solution": [], "error": "服务未配置，请联系管理员"}
 
-    llm_recognizer.configure(endpoint, api_key)
+    llm_recognizer.configure(SOLUTION_ENDPOINT, SOLUTION_API_KEY)
     return await llm_recognizer.generate_solution(
-        req.type, req.expressions, req.latex, endpoint, api_key, model, req.graph_spec
+        req.type, req.expressions, req.latex, SOLUTION_ENDPOINT, SOLUTION_API_KEY, model, req.graph_spec
     )
 
 
