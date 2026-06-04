@@ -27,10 +27,10 @@ from services.export_generator import ExportGenerator
 load_dotenv()
 
 # --- Allowed origins ---
-ALLOWED_ORIGINS = os.getenv(
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv(
     "ALLOWED_ORIGINS",
     "http://localhost:5173,http://127.0.0.1:5173"
-).split(",")
+).split(",")]
 
 app = FastAPI(title="MiaoMath API")
 
