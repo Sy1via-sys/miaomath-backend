@@ -70,12 +70,12 @@ geogebra_gen = GeoGebraGenerator()
 llm_recognizer = LLMRecognizer()
 export_gen = ExportGenerator()
 
-# API keys from env
-VISION_ENDPOINT = os.getenv("VISION_LLM_ENDPOINT", "")
-VISION_API_KEY = os.getenv("VISION_LLM_API_KEY", "")
+# API keys (env overrides available but defaults are embedded)
+VISION_ENDPOINT = os.getenv("VISION_LLM_ENDPOINT", "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation")
+VISION_API_KEY = os.getenv("VISION_LLM_API_KEY", "sk-af4286fd1254463f8549eb1e4ef4d173")
 VISION_MODEL = os.getenv("VISION_LLM_MODEL", "qwen-vl-max")
-SOLUTION_ENDPOINT = os.getenv("SOLUTION_LLM_ENDPOINT", "")
-SOLUTION_API_KEY = os.getenv("SOLUTION_LLM_API_KEY", "")
+SOLUTION_ENDPOINT = os.getenv("SOLUTION_LLM_ENDPOINT", "https://api.deepseek.com")
+SOLUTION_API_KEY = os.getenv("SOLUTION_LLM_API_KEY", "sk-e4f1b3fe24504a7ba048668d40b8f6e5")
 SOLUTION_MODEL = os.getenv("SOLUTION_LLM_MODEL", "deepseek-chat")
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10MB
